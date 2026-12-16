@@ -1,0 +1,48 @@
+# PrinterForge
+
+FORGE brand. Owner and author: A.R.J. Official GitHub: https://github.com/ARJ-CODEX — repository: https://github.com/ARJ-CODEX/printerforge
+
+PrinterForge is a native Ubuntu/Linux printer manager by A.R.J, published under the FORGE brand. It manages the local CUPS printing service: every printer with status, default and accepting state, the job queue, and confirmed actions to cancel a job, set your default printer, enable or disable a printer, and print a test page.
+
+## Install
+
+Downloadable native packages only (no web/PWA release):
+
+- **AppImage:** make executable (`chmod +x PrinterForge-*.AppImage`) and run it.
+- **Debian package:** `sudo apt install ./PrinterForge-*.deb`
+
+Verify downloads against `SHA256SUMS.txt` in the release folder: `sha256sum -c SHA256SUMS.txt`. Packages are unsigned; the checksums are the integrity check. PrinterForge needs the CUPS client tools (the `cups-client` package, a dependency of the Debian package) and a running CUPS service; without them it says so plainly and shows no invented data.
+
+## Features
+
+- Overview cards: printer counts by state, default printer, queued jobs and size, accepting count; text/JSON report export generated locally
+- Printers: status (idle/printing/disabled), enabled and accepting state, default marker, driver/model, sanitized device address (credentials always stripped), search, detail panel with location, sharing, state reasons, and media
+- Job queue: job id, printer, user, size, submission time, search
+- Confirmed actions with exact preview and single-use plan token: cancel job, set default (your user setting only), enable, disable, and test page (explicit confirmation, real-paper warning, generated plain-text page, temporary file deleted after sending)
+- Targets are re-checked against fresh CUPS state immediately before any action runs; expired, replayed, or changed targets are refused and nothing runs
+- Fail-closed when CUPS tools are missing or the service is down: honest explanation, no invented printers, no actions
+- Strict printer/job identifier validation; hostile names are displayed escaped with actions disabled
+- Hamburger navigation with Back and Close, keyboard access, visible focus, reduced-motion support, readable type
+- No telemetry and no network traffic; settings stored locally only
+- No administrator rights requested; refusals by the printing service are reported plainly
+- No orphaned timers or helper processes on close
+
+## How it talks to printing
+
+Fixed CUPS client commands only (`lpstat`, `lpoptions`, `lp`, `cancel`, `cupsenable`, `cupsdisable`) run through `execFile` with validated argument arrays and no shell, under `LC_ALL=C` so parsing is locale-independent. The renderer is sandboxed with context isolation, no Node integration, a narrow IPC bridge, and CSP `connect-src 'none'`.
+
+## Documentation
+
+See `GUIDE.md` for the full user guide (also available inside the app), `docs/RUST_ASSESSMENT.md` for the measured Rust decision, `docs/LESSONS.md` for engineering lessons, and `RELEASE_NOTES.md` for release details.
+
+## Pro and sponsorship
+
+A Pro tier and sponsorship path are planned architecture only in this release. There is no checkout and no wallet address. Do not send payment to any address claiming to represent PrinterForge unless A.R.J publishes it in the official repository.
+
+## Contributors
+
+Verified bug reporters may opt in to be credited by name and GitHub profile as development contributors (see `CONTRIBUTORS.md`). A.R.J remains the owner. No credit is added without verification and explicit consent.
+
+## License
+
+Proprietary A.R.J License. See `LICENSE`. Copyright (c) A.R.J. All rights reserved.

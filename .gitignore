@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+rust/target/
+bin/
+.tmp/
+*.AppImage
+*.deb
+*.log

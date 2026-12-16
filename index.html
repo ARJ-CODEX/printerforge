@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrinterForge</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <button id="hamburger" class="icon-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="drawer">☰</button>
+  <button id="backBtn" class="btn ghost small" aria-label="Go back to the previous view" disabled>← Back</button>
+  <img src="icon-192.png" alt="" class="logo">
+  <div class="titles"><h1>PrinterForge</h1><p id="subtitle">Ubuntu printer manager by A.R.J</p></div>
+  <div class="top-actions">
+    <label class="sr" for="interval">Refresh interval</label>
+    <select id="interval" aria-label="Refresh interval">
+      <option value="2000">2s</option><option value="5000" selected>5s</option>
+      <option value="10000">10s</option><option value="30000">30s</option><option value="60000">60s</option>
+    </select>
+    <button id="pauseBtn" class="btn ghost" aria-pressed="false">Pause</button>
+    <button id="refreshBtn" class="btn ghost">Refresh</button>
+    <span id="liveDot" class="live" role="status" aria-label="Live sampling"></span>
+  </div>
+</header>
+
+<nav id="drawer" class="drawer" aria-label="Main navigation" hidden>
+  <div class="drawer-head"><span>PrinterForge</span>
+    <button id="drawerClose" class="icon-btn" aria-label="Close navigation menu">✕</button></div>
+  <button class="nav-item" data-view="overview">Overview</button>
+  <button class="nav-item" data-view="printers">Printers</button>
+  <button class="nav-item" data-view="queue">Job Queue</button>
+  <button class="nav-item" data-view="guide">Guide</button>
+  <button class="nav-item" data-view="settings">Settings</button>
+  <button class="nav-item" data-view="pro">Pro &amp; Sponsor</button>
+  <p class="drawer-foot">FORGE · A.R.J<br><span id="sourceNote"></span></p>
+</nav>
+<div id="scrim" class="scrim" hidden></div>
+
+<main id="main" tabindex="-1">
+  <div id="alertBanner" class="banner" role="alert" hidden></div>
+
+  <section id="view-overview" class="view">
+    <div class="cards" id="statCards"></div>
+    <div class="panel">
+      <div class="panel-head"><h2>Printing at a glance</h2>
+        <div class="row-gap">
+          <button class="btn ghost small" id="exportText">Export report (text)</button>
+          <button class="btn ghost small" id="exportJson">Export report (JSON)</button>
+        </div></div>
+      <div id="overviewBody"><p class="muted">Loading…</p></div>
+    </div>
+    <div class="grid2">
+      <div class="panel"><h2>Printers</h2><div id="printerSummary"><p class="muted">Loading…</p></div>
+        <button class="btn ghost small" data-goto="printers">All printers</button></div>
+      <div class="panel"><h2>Job queue</h2><div id="queueSummary"><p class="muted">Loading…</p></div>
+        <button class="btn ghost small" data-goto="queue">Full queue</button></div>
+    </div>
+    <p class="muted small" id="sysLine"></p>
+  </section>
+
+  <section id="view-printers" class="view" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Printers</h2><span class="muted" id="printerCount"></span></div>
+      <div class="row-gap wrap">
+        <input id="printerSearch" type="search" placeholder="Search name, model, status, or device" aria-label="Search printers">
+      </div>
+      <div id="printerList"><p class="muted">Loading…</p></div>
+      <p class="muted small">Every action shows an exact preview and asks for confirmation before anything
+        runs. Setting the default printer changes only your user setting. Enabling a printer can
+        immediately print jobs already waiting in its queue.</p>
+    </div>
+    <div class="panel" id="printerDetail" hidden></div>
+  </section>
+
+  <section id="view-queue" class="view" hidden>
+    <div class="panel">
+      <div class="panel-head"><h2>Job queue</h2><span class="muted" id="queueCount"></span></div>
+      <div class="row-gap wrap">
+        <input id="jobSearch" type="search" placeholder="Search job, printer, or user" aria-label="Search jobs">
+        <button class="btn ghost small" id="refreshQueue">Refresh now</button>
+      </div>
+      <div class="table-wrap"><table id="jobTable">
+        <thead><tr><th>Job</th><th>Printer</th><th>User</th><th>Size</th><th>Submitted</th><th>Action</th></tr></thead>
+        <tbody id="jobBody"></tbody>
+      </table></div>
+      <p class="muted small">Cancelling a job asks for confirmation with an exact preview first.
+        Pages already printed cannot be taken back. Jobs belonging to other users may be refused
+        by the printing service; PrinterForge reports that plainly and never requests administrator rights.</p>
+    </div>
+  </section>
+
+  <section id="view-guide" class="view" hidden>
+    <div class="panel"><h2>Guide</h2><div id="guideBody"></div></div>
+  </section>
+
+  <section id="view-settings" class="view" hidden>
+    <div class="panel"><h2>Settings</h2>
+      <label class="check block"><input type="checkbox" id="optMotion"> Reduce motion</label>
+      <label class="check block"><input type="checkbox" id="optDisabled" checked> Show disabled printers in lists</label>
+      <p class="muted small">Settings are stored only on this device. PrinterForge sends no data over
+        the network; it talks only to the local CUPS printing service through its standard client tools.</p>
+      <button class="btn primary" id="saveSettings">Save settings</button>
+      <span id="settingsMsg" role="status"></span></div>
+  </section>
+
+  <section id="view-pro" class="view" hidden>
+    <div class="panel"><h2>Pro &amp; Sponsor</h2>
+      <p>PrinterForge is fully usable in this release. A Pro tier and sponsorship path are planned
+        architecture only: there is no checkout, no wallet address, and nothing to pay here yet.</p>
+      <p class="muted">When A.R.J publishes official Pro or sponsor details, they will appear in an
+        update and in the project repository. Do not send payment to any address claiming to
+        represent PrinterForge unless it is published there.</p>
+      <button class="btn ghost" id="githubBtn">Open A.R.J on GitHub</button></div>
+  </section>
+</main>
+
+<div id="confirmWrap" class="modal-wrap" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">Confirm</h2>
+    <p id="confirmBody"></p>
+    <p class="muted small">Exact command that will run (argument array, no shell):</p>
+    <pre id="confirmCommand" class="command"></pre>
+    <p id="confirmWarning" class="warning" hidden></p>
+    <div class="row-gap end wrap">
+      <button class="btn ghost" id="confirmCancel">Cancel — do nothing</button>
+      <button class="btn danger" id="confirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="guide.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
