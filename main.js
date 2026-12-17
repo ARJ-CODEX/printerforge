@@ -19,10 +19,88 @@ async function loadSettings() {
 async function saveSettings(next) {
   settings = core.validateSettings(next);
   await fsp.mkdir(path.dirname(settingsPath()), { recursive: true });
-  const tmp = settingsPath() + '.tmp';
-  await fsp.writeFile(tmp, JSON.stringify(settings, null, 2), { mode: 0o600 });
-  await fsp.rename(tmp, settingsPath());
+  // Unique tmp name opened with 'wx': a pre-planted symlink at a fixed
+  // .tmp path must never redirect this write outside the settings file.
+  const tmp = settingsPath() + '.tmp-' + process.pid + '-' +
+    Math.random().toString(36).slice(2);
+  try {
+    await fsp.writeFile(tmp, JSON.stringify(settings, null, 2),
+      { mode: 0o600, flag: 'wx' });
+    await fsp.rename(tmp, settingsPath());
+  } catch (e) {
+    try { await fsp.unlink(tmp); } catch { /* never created */ }
+    throw e;
+  }
   return settings;
+}
+
+
+/* ---------- Back/close law (2026-12-17) ----------
+   Closing the window from the root screen always asks Stay/Exit first
+   (Stay is the default). Unsaved data or a running operation gets
+   stronger wording naming exactly what would be lost or stopped.
+   Cleanup (child processes, timers, auto-revert/restore) runs only
+   after Exit is confirmed, so a confirmed exit leaves no zombie or
+   orphaned processes behind. Internal navigation stays immediate
+   unless unsaved data or a running operation is involved. */
+let arjAllowClose = false;
+let arjClosePromptOpen = false;
+const arjMainCloseState = () => engine.activeChildCount() > 0
+    ? { running: true, detail: 'A printer action is still running and will be stopped.' } : null;
+const arjCleanupBeforeExit = () => { engine.killAllChildren(); };
+async function arjRendererCloseState(target) {
+  try {
+    if (!target || target.isDestroyed() || target.webContents.isDestroyed()) return null;
+    return await Promise.race([
+      target.webContents.executeJavaScript(
+        'window.__arjCloseState ? window.__arjCloseState() : null'),
+      new Promise(resolve => setTimeout(() => resolve(null), 1500)),
+    ]);
+  } catch { return null; }
+}
+function installCloseGuard(target) {
+  target.on('close', event => {
+    if (arjAllowClose) return;
+    event.preventDefault();
+    if (arjClosePromptOpen) return;
+    arjClosePromptOpen = true;
+    void (async () => {
+      try {
+        const states = [await arjRendererCloseState(target)];
+        try { states.push(arjMainCloseState ? arjMainCloseState() : null); } catch {}
+        const details = [];
+        let dirty = false;
+        let running = false;
+        for (const state of states) {
+          if (!state || typeof state !== 'object') continue;
+          if (state.dirty) dirty = true;
+          if (state.running) running = true;
+          if (typeof state.detail === 'string' && state.detail.trim() &&
+              !details.includes(state.detail.trim())) details.push(state.detail.trim());
+        }
+        const atRisk = dirty || running || details.length > 0;
+        const { response } = await dialog.showMessageBox(target, {
+          type: atRisk ? 'warning' : 'question',
+          title: 'Exit PrinterForge?',
+          message: atRisk
+            ? 'Exit PrinterForge and discard or stop what is in progress?'
+            : 'Exit PrinterForge?',
+          detail: details.length ? details.join('\n\n')
+            : 'Choose Stay to keep using PrinterForge, or Exit to close it.',
+          buttons: ['Stay', 'Exit'],
+          defaultId: 0,
+          cancelId: 0,
+          noLink: true,
+        });
+        if (response !== 1) return;
+        try { await arjCleanupBeforeExit(); } catch {}
+        arjAllowClose = true;
+        if (!target.isDestroyed()) target.close();
+      } finally {
+        arjClosePromptOpen = false;
+      }
+    })();
+  });
 }
 
 function createWindow() {
@@ -38,6 +116,7 @@ function createWindow() {
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', e => e.preventDefault());
   win.on('closed', () => { win = null; });
+  installCloseGuard(win);
 }
 
 const gotLock = app.requestSingleInstanceLock();

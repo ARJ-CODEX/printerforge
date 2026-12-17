@@ -1,6 +1,6 @@
 'use strict';
 /* PrinterForge engine by A.R.J. All system access for the main process.
-   CUPS commands run through execFile with fixed argument arrays: never a
+   CUPS commands run through spawn with fixed argument arrays: never a
    shell, never string-built commands. Every child process is tracked,
    time-bounded, output-capped, and killed on quit. Mutating actions
    (cancel job, set default, enable, disable, test page) require a
@@ -13,7 +13,7 @@ const fsp = require('fs/promises');
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
-const { execFile } = require('child_process');
+const { spawn } = require('child_process');
 const core = require('./core');
 
 const OUTPUT_CAP = 2_000_000;
@@ -35,41 +35,75 @@ function defaultWhich(candidates) {
 function createEngine(deps = {}) {
   const children = new Set();
   const plans = new Map(); // token -> {action, printer, jobId, expiresAt}
+  let mutating = false; // main-process single-active-job claim
   const whichFn = deps.which || defaultWhich;
   const nowFn = deps.now || (() => Date.now());
   const tmpBase = deps.tmpBase || os.tmpdir();
 
+  /* Kill the child's whole process group (spawned detached, so it leads
+     its own group): killing only the direct child would leave
+     grandchildren orphaned and holding the output pipes. */
+  function killGroup(child, signal) {
+    if (!child || child.pid == null) return;
+    try { process.kill(-child.pid, signal); return; } catch { /* no group */ }
+    try { child.kill(signal); } catch { /* already gone */ }
+  }
+
+  /* Settles on 'exit' (with a short drain grace), not only on 'close': a
+     grandchild inheriting the pipes must not hang the wrapper after the
+     direct child is gone. Timeout terminates the whole process group
+     (SIGTERM, then SIGKILL, then a hard settle); the timeout timer is
+     never unref'd, so it cannot be skipped while work is pending. */
   function run(cmd, args, { timeoutMs = 15000 } = {}) {
     if (deps.run) return deps.run(cmd, args, { timeoutMs });
     return new Promise(resolve => {
-      let done = false, timedOut = false, child = null;
-      const finish = (code, out, err) => {
+      let done = false, timedOut = false, child = null, overflow = false;
+      let out = '', err = '';
+      let timer = null, killTimer = null, hardTimer = null, drainTimer = null;
+      const finish = code => {
         if (done) return; done = true;
-        clearTimeout(timer);
-        if (child) children.delete(child);
-        resolve({ code, out: String(out || '').slice(0, OUTPUT_CAP),
-          err: String(err || '').slice(0, 100_000), timedOut });
+        clearTimeout(timer); clearTimeout(killTimer);
+        clearTimeout(hardTimer); clearTimeout(drainTimer);
+        if (child) {
+          children.delete(child);
+          killGroup(child, 'SIGKILL'); // no orphaned grandchildren
+          try { child.stdout.destroy(); } catch { /* gone */ }
+          try { child.stderr.destroy(); } catch { /* gone */ }
+        }
+        resolve({ code, out: out.slice(0, OUTPUT_CAP),
+          err: (overflow && !err ? 'Command output exceeded the safety limit.' : err)
+            .slice(0, 100_000), timedOut });
       };
-      let timer = null;
+      const terminate = () => {
+        killGroup(child, 'SIGTERM');
+        clearTimeout(killTimer); clearTimeout(hardTimer);
+        killTimer = setTimeout(() => killGroup(child, 'SIGKILL'), 800);
+        hardTimer = setTimeout(() => finish(-1), 2000);
+      };
       try {
-        child = execFile(cmd, args, {
-          shell: false, timeout: 0, maxBuffer: OUTPUT_CAP,
+        child = spawn(cmd, args, {
+          stdio: ['ignore', 'pipe', 'pipe'], shell: false, detached: true,
           env: { ...process.env, LC_ALL: 'C', LANG: 'C' },
-        }, (error, stdout, stderr) => {
-          const code = error ? (typeof error.code === 'number' ? error.code : -1) : 0;
-          finish(code, stdout, stderr || (error && error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
-            ? 'Command output exceeded the safety limit.' : ''));
         });
       } catch (e) {
         return resolve({ code: -1, out: '', err: String(e && e.message || e), timedOut: false });
       }
       children.add(child);
-      timer = setTimeout(() => {
-        timedOut = true;
-        try { child.kill('SIGKILL'); } catch {}
-      }, timeoutMs);
-      if (timer.unref) timer.unref();
-      child.on('error', e => finish(-1, '', String(e && e.message || e)));
+      timer = setTimeout(() => { timedOut = true; terminate(); }, timeoutMs);
+      child.stdout.on('data', d => {
+        if (out.length < OUTPUT_CAP) out += d;
+        if (out.length > OUTPUT_CAP) {
+          out = out.slice(0, OUTPUT_CAP);
+          if (!overflow) { overflow = true; terminate(); }
+        }
+      });
+      child.stderr.on('data', d => { if (err.length < 100_000) err += d; });
+      child.on('error', e => { err = String(e && e.message || e); finish(-1); });
+      child.on('exit', code => {
+        killGroup(child, 'SIGKILL'); // leader gone: reap pipe-holding grandchildren
+        drainTimer = setTimeout(() => finish(code == null ? -1 : code), 75);
+      });
+      child.on('close', code => finish(code == null ? -1 : code));
     });
   }
 
@@ -116,7 +150,8 @@ function createEngine(deps = {}) {
     const accepting = core.parseAccepting(aRes.out);
     const devices = core.parseDevices(vRes.out);
     const defaultPrinter = core.parseDefaultDestination(dRes.out);
-    const printers = core.parseLpstatPrinters(pRes.out).map(p => ({
+    const parsedPrinters = core.parseLpstatPrinters(pRes.out);
+    const printers = parsedPrinters.map(p => ({
       ...p,
       accepting: accepting.has(p.name) ? accepting.get(p.name) : null,
       deviceUri: devices.get(p.name) || null,
@@ -141,12 +176,22 @@ function createEngine(deps = {}) {
     }
     printers.sort((a, b) => Number(b.isDefault) - Number(a.isDefault) ||
       a.name.localeCompare(b.name));
-    const { jobs, skipped } = core.parseJobs(oRes.out);
+    const { jobs, skipped, truncated: jobsTruncated, total: jobsTotal } = core.parseJobs(oRes.out);
+    const detailsTruncated = printers.filter(p => p.valid).length > 64;
+    const truncatedNotes = [
+      parsedPrinters.truncated ? `printer list truncated: showing first ${printers.length} of ${parsedPrinters.total}` : '',
+      jobsTruncated ? `job list truncated: showing first ${jobs.length} of ${jobsTotal}` : '',
+      detailsTruncated ? 'driver details shown for the first 64 valid printers only' : '',
+    ].filter(Boolean);
     return { ...base, available: true, printers, jobs, skippedJobLines: skipped,
+      printersTruncated: parsedPrinters.truncated === true, printersTotal: parsedPrinters.total || printers.length,
+      jobsTruncated: jobsTruncated === true, jobsTotal: jobsTotal || jobs.length,
+      detailsTruncated,
       defaultPrinter, summary: core.summarize(printers, jobs),
-      note: missing.length
-        ? `Some CUPS tools are missing (${missing.join(', ')}); actions that need them are refused.`
-        : '' };
+      note: [missing.length
+        ? `Some CUPS tools are missing (${missing.join(', ')}); actions that need them are refused.` : '',
+        truncatedNotes.length ? `List truncated (${truncatedNotes.join('; ')}).` : '']
+        .filter(Boolean).join(' ') };
   }
 
   function prunePlans() {
@@ -212,6 +257,15 @@ function createEngine(deps = {}) {
   }
 
   async function executePlan(input) {
+    // Claim synchronously before consuming the token: busy refusal keeps
+    // the preview usable; concurrent executes cannot both pass the gate.
+    if (mutating) return { ok: false, busy: true,
+      error: 'Another printer action is in progress. Wait for it to finish, then confirm again (your preview is kept).' };
+    mutating = true;
+    try { return await executePlanInner(input); }
+    finally { mutating = false; }
+  }
+  async function executePlanInner(input) {
     const token = input && input.token;
     if (!core.isPlanToken(token)) return { ok: false, error: 'Invalid confirmation token. Start the action again.' };
     if (!input || input.confirm !== true) {
@@ -272,12 +326,34 @@ function createEngine(deps = {}) {
       'test-page': `Test page sent to ${plan.printer}.`,
     };
     const out = { ok: true, action: plan.action, message: messages[plan.action] };
-    if (plan.action === 'test-page') out.jobId = core.parseLpRequestId(result.out);
+    if (plan.action === 'test-page') {
+      out.jobId = core.parseLpRequestId(result.out);
+      if (!out.jobId) {
+        return { ok: false, verified: false, action: plan.action,
+          error: 'lp reported success but returned no request id, so the test page could not be verified. Check the job queue.' };
+      }
+      out.verified = true;
+      return out;
+    }
+    // Read-back completeness: exit code 0 alone is not verification.
+    const after = await snapshot();
+    const printerAfter = after.printers.find(p => p.name === plan.printer);
+    const verified = plan.action === 'cancel-job'
+      ? !after.jobs.some(j => j.jobId === plan.jobId)
+      : plan.action === 'set-default' ? after.defaultPrinter === plan.printer
+      : plan.action === 'enable' ? !!(printerAfter && printerAfter.enabled)
+      : plan.action === 'disable' ? !!(printerAfter && !printerAfter.enabled)
+      : false;
+    if (!verified) {
+      return { ok: false, verified: false, action: plan.action,
+        error: 'The CUPS command reported success but read-back did not confirm the new state. Refresh and check before trying again.' };
+    }
+    out.verified = true;
     return out;
   }
 
   function buildReport(snap) {
-    return { app: 'PrinterForge', owner: 'A.R.J', brand: 'FORGE', version: '1.0.0',
+    return { app: 'PrinterForge', owner: 'A.R.J', brand: 'FORGE', version: '1.0.1',
       generatedAt: new Date(snap.at).toISOString(), hostname: snap.hostname,
       available: snap.available, missingTools: snap.missingTools, note: snap.note,
       defaultPrinter: snap.defaultPrinter, printers: snap.printers,
@@ -286,7 +362,7 @@ function createEngine(deps = {}) {
   }
 
   function killAllChildren() {
-    for (const c of children) { try { c.kill('SIGKILL'); } catch {} }
+    for (const c of children) killGroup(c, 'SIGKILL');
     children.clear(); plans.clear();
   }
 

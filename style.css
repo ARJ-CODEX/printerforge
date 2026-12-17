@@ -151,3 +151,21 @@ input[type=number]{width:84px}
 .iface-card .muted,.iface-card .addr{display:block;margin-top:6px}
 .modal{border-color:var(--gold)}
 .modal h2{color:var(--gold2)}
+
+/* Overflow audit 2026-12-17 (A.R.J): hostile long device names/numbers must
+   never push text, controls, big numbers or gauges outside their frames at
+   800x600 / 1024x768 / 1280x800 or root font-size 22px. Long unbroken tokens
+   wrap anywhere instead of overflowing; flex/grid children may shrink. */
+.panel,.card,.device-card,.iface-card,.battery-card,.tip,.guide-item,
+.detail-head>*,.panel-head>*,.head>*{min-width:0}
+.panel h2,.panel h3,.detail-head h2,.device-card .name,.iface-card .name,
+.battery-card h3{overflow-wrap:anywhere;min-width:0}
+.card .value{overflow-wrap:anywhere;word-break:normal}
+.card .label,.card .sub,.muted,.small,.legend,.guide-item p,.tip p,
+.kv span,.kv dt,.kv dd,.kv b,#gaugeName{overflow-wrap:anywhere}
+#gaugeName{max-width:100%}
+.gauge-panel>*{max-width:100%}
+.list-row .grow,.device-card .grow{min-width:min(220px,100%)}
+.pill{white-space:normal;overflow-wrap:anywhere;text-align:center}
+.btn{overflow-wrap:anywhere}
+select,input,img,svg,canvas{max-width:100%}

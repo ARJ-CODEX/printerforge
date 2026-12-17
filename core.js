@@ -68,7 +68,7 @@ function isPlanToken(s) { return typeof s === 'string' && /^[a-f0-9]{48}$/.test(
 
 /* Exact preview of what will run. The command line shown to the user is
    built from the same validated values the engine passes as an argument
-   array to execFile (never a shell). */
+   array to spawn (never a shell). */
 function planPreview(action, target) {
   const p = target.printer;
   switch (action) {
@@ -137,7 +137,7 @@ function testPageText(printer, generatedAtIso) {
    Names failing strict validation are kept for display with valid:false
    and can never be acted on. */
 function parseLpstatPrinters(text) {
-  const rows = [];
+  const rows = []; let total = 0;
   for (const line of String(text || '').split('\n')) {
     const m = line.match(/^printer\s+(\S+)\s+(.*)$/);
     if (!m) continue;
@@ -153,10 +153,11 @@ function parseLpstatPrinters(text) {
     const jobMatch = rest.match(/^now printing\s+(\S+?)\./);
     const currentJob = jobMatch && parseJobId(jobMatch[1]) ? parseJobId(jobMatch[1]).jobId : null;
     const since = rest.match(/\bsince\s+(.+?)(?:\s+-)?$/);
-    rows.push({ name, valid: isPrinterName(name), status, enabled,
+    total++;
+    if (rows.length < 256) rows.push({ name, valid: isPrinterName(name), status, enabled,
       currentJob, since: since ? cleanText(since[1], 80) : null });
-    if (rows.length >= 256) break;
   }
+  rows.truncated = total > rows.length; rows.total = total;
   return rows;
 }
 /* lpstat -a lines: "NAME accepting requests since ..." or
@@ -205,19 +206,19 @@ function sanitizeUri(raw) {
    Hostile or malformed lines are counted as skipped, never acted on. */
 function parseJobs(text) {
   const jobs = [];
-  let skipped = 0;
+  let skipped = 0, total = 0;
   for (const line of String(text || '').split('\n')) {
     if (!line.trim()) continue;
     const m = line.match(/^(\S+)\s+(\S+)\s+(\d+)\s+(.+)$/);
     const parsed = m ? parseJobId(m[1]) : null;
     if (!parsed) { skipped++; continue; }
-    jobs.push({ jobId: parsed.jobId, printer: parsed.printer, number: parsed.number,
+    total++;
+    if (jobs.length < 4096) jobs.push({ jobId: parsed.jobId, printer: parsed.printer, number: parsed.number,
       user: cleanText(m[2], 64), sizeBytes: Number(m[3]),
       submitted: cleanText(m[4], 80) });
-    if (jobs.length >= 4096) break;
   }
   jobs.sort((a, b) => a.printer.localeCompare(b.printer) || a.number - b.number);
-  return { jobs, skipped };
+  return { jobs, skipped, truncated: total > jobs.length, total };
 }
 /* lpoptions -p NAME output: key=value pairs, values may be single-quoted
    and contain spaces: printer-make-and-model='Example Laser 4000' */

@@ -368,3 +368,16 @@ $('guideBody').innerHTML = (window.PRINTERFORGE_GUIDE || []).map(([title, body])
   schedule();
 })();
 window.addEventListener('beforeunload', () => clearTimeout(timer));
+
+/* Back/close law (2026-12-17): report unsaved/running state to the
+   main process, which asks Stay/Exit before the window closes. */
+window.__arjCloseState = () => {
+  const details = [];
+  if (busy) details.push('A printer action is still running and will be stopped.');
+  if (pendingPlan || !$('confirmWrap').hidden)
+    details.push('A previewed printer action has not been confirmed; exiting cancels it and changes nothing.');
+  if ($('optMotion').checked !== !!settings.reducedMotion ||
+      $('optDisabled').checked !== !!settings.showDisabled)
+    details.push('Settings changes have not been saved.');
+  return { dirty: details.length > 0 && !busy, running: busy, detail: details.join(' ') };
+};

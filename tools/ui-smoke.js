@@ -27,6 +27,13 @@ app.whenReady().then(async () => {
   });
   await win.loadFile(path.join(__dirname, '..', 'index.html'));
   const js = code => win.webContents.executeJavaScript(code);
+  // xvfb window-size race: poll until the renderer really has the width.
+  const waitInnerWidth = async w => {
+    for (let i = 0; i < 24; i++) {
+      await sleep(150);
+      if (await js('innerWidth') >= w - 2) return;
+    }
+  };
   // Poll until the first snapshot renders (slow under shared load).
   for (let i = 0; i < 40; i++) {
     await sleep(250);
@@ -44,8 +51,7 @@ app.whenReady().then(async () => {
   const sizes = [[1180, 840], [860, 900], [700, 900], [420, 850], [360, 740]];
   const views = ['overview', 'printers', 'queue', 'guide', 'settings', 'pro'];
   for (const [w, h] of sizes) {
-    win.setSize(w, h);
-    await sleep(220);
+    win.setSize(w, h); await waitInnerWidth(w);
     for (const v of views) {
       await js(`document.querySelector('[data-view="${v}"]')?.click()`);
       await sleep(130);
@@ -54,7 +60,7 @@ app.whenReady().then(async () => {
       check(`no horizontal overflow ${v} @${w}px`, overflow <= 1, `overflow ${overflow}px`);
     }
   }
-  win.setSize(420, 850); await sleep(220);
+  win.setSize(420, 850); await waitInnerWidth(420);
   await js(`document.documentElement.style.fontSize = '22px'`);
   for (const v of views) {
     await js(`document.querySelector('[data-view="${v}"]')?.click()`);
@@ -64,6 +70,96 @@ app.whenReady().then(async () => {
     check(`no horizontal overflow ${v} @420px large font`, overflow <= 1, `overflow ${overflow}px`);
   }
   await js(`document.documentElement.style.fontSize = ''`);
+
+  // --- Overflow audit (2026-12-17): 800x600 / 1024x768 / 1280x800, each at
+  // default root font and root font-size 22px, every view, hostile stub data.
+  // Asserts doc scrollWidth<=clientWidth+1, no visible bbox beyond viewport
+  // horizontally (scroll/ellipsis wrappers allowed), text containers not
+  // overflowing, and big numbers/gauges inside their cards.
+  // Failure screenshots: ~/workspace/desktop-overflow-audit-2026-12-17-shots/<app>/
+  {
+    const auditJs = `(() => {
+      const vw = innerWidth, viol = [];
+      const docOver = Math.max(document.documentElement.scrollWidth,
+        document.body.scrollWidth) - document.documentElement.clientWidth;
+      if (docOver > 1) viol.push('doc-overflow ' + docOver + 'px vw=' + vw);
+      const clipped = el => {
+        for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+          const o = getComputedStyle(a).overflowX;
+          if (o === 'auto' || o === 'scroll' || o === 'hidden') {
+            const r = a.getBoundingClientRect();
+            if (r.left >= -1 && r.right <= vw + 1) return true;
+          }
+        } return false;
+      };
+      const desc = el => {
+        const r = el.getBoundingClientRect();
+        const id = el.id ? '#' + el.id : '';
+        const cls = (typeof el.className === 'string' && el.className)
+          ? '.' + el.className.trim().split(/\\s+/).join('.') : '';
+        const txt = (el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 48);
+        return el.tagName.toLowerCase() + id + cls + ' [' +
+          Math.round(r.left) + '..' + Math.round(r.right) + 'x' +
+          Math.round(r.width) + '] "' + txt + '"';
+      };
+      for (const el of document.querySelectorAll('body *')) {
+        if (el.closest('[hidden]')) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const r = el.getBoundingClientRect();
+        if (r.width <= 2 || r.height <= 2) continue; // sr-only / collapsed
+        if ((r.left < -1 || r.right > vw + 1) && !clipped(el))
+          viol.push('bbox-out ' + desc(el));
+        const direct = [...el.childNodes].some(
+          n => n.nodeType === 3 && n.textContent.trim());
+        if (direct && cs.display !== 'inline' &&
+            el.scrollWidth > el.clientWidth + 2 &&
+            cs.textOverflow !== 'ellipsis' &&
+            !['auto', 'scroll', 'hidden'].includes(cs.overflowX) && !clipped(el))
+          viol.push('text-overflow sw=' + el.scrollWidth + ' cw=' +
+            el.clientWidth + ' ' + desc(el));
+        const big = (direct && parseFloat(cs.fontSize) >= 28) ||
+          el.matches('svg,canvas,progress,meter,.bar,[class*="gauge"],[class*="meter"]');
+        if (big) {
+          const card = el.closest('.card,.panel,.tip,[class*="card"]');
+          if (card && card !== el) {
+            const cr = card.getBoundingClientRect();
+            if (r.left < cr.left - 2 || r.right > cr.right + 2)
+              viol.push('big-outside-card ' + desc(el) +
+                ' card[' + Math.round(cr.left) + '..' + Math.round(cr.right) + ']');
+          }
+        }
+        if (viol.length >= 14) break;
+      }
+      return viol;
+    })()`;
+    const appName = path.basename(path.join(__dirname, '..'));
+    const shotDir = process.env.OVERFLOW_SHOT_DIR ||
+      path.join(__dirname, '..', '..',
+        'desktop-overflow-audit-2026-12-17-shots', appName);
+    for (const rootFont of ['', '22px']) {
+      await js("document.documentElement.style.fontSize = '" + rootFont + "'");
+      for (const [w, h] of [[800, 600], [1024, 768], [1280, 800]]) {
+        win.setSize(w, h); await waitInnerWidth(w);
+        for (const v of views) {
+          await js(`document.querySelector('[data-view="${v}"]')?.click()`);
+          await sleep(170);
+          const viol = await js(auditJs);
+          check(`overflow-audit ${v} @${w}x${h}${rootFont ? ' root22px' : ''}`,
+            viol.length === 0, viol.join(' | '));
+          if (viol.length) {
+            try {
+              fs.mkdirSync(shotDir, { recursive: true });
+              const img = await win.capturePage();
+              fs.writeFileSync(path.join(shotDir,
+                `${v}-${w}x${h}${rootFont ? '-root22px' : ''}.png`), img.toPNG());
+            } catch (e) { console.log('screenshot failed: ' + e.message); }
+          }
+        }
+      }
+    }
+    await js(`document.documentElement.style.fontSize = ''`);
+  }
 
   // Printers: search, detail, actions.
   win.setSize(1180, 840); await sleep(250);

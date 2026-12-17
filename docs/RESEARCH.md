@@ -12,7 +12,7 @@ PrinterForge follows the established FORGE Linux pattern from the earlier Ubuntu
 - Job queue: `lpstat -o` (job id, user, size, submission time). Only active jobs are listed; completed-job history is deliberately not shown.
 - Details: `lpoptions -p <printer>` for driver/model (`printer-make-and-model`), description, location, sharing, state reasons, media, and a fallback device URI.
 - Actions: `cancel <job-id>`, `lpoptions -d <printer>` (per-user default; no administrator rights, unlike the system-wide default), `cupsenable <printer>`, `cupsdisable <printer>`, and `lp -d <printer> -t <title> -- <generated file>` for the test page.
-- All commands run with `LC_ALL=C`/`LANG=C` so output parsing does not depend on the user's locale, through `execFile` argument arrays with `shell: false`, tracked, time-bounded, and output-capped.
+- All commands run with `LC_ALL=C`/`LANG=C` so output parsing does not depend on the user's locale, through `spawn` argument arrays with `shell: false`, tracked, time-bounded, and output-capped.
 
 ## Security decisions
 

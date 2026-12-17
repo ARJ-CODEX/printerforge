@@ -2,15 +2,16 @@
 /* PrinterForge UI smoke stub by A.R.J. Seeded hostile data; records plan
    and execute calls on window.__pfCalls for the smoke script. */
 const { contextBridge } = require('electron');
+const LONG = 'X'.repeat(90); // overflow-audit hostile unbroken token
 
 const printers = [
   { name: 'OfficeJet', valid: true, status: 'idle', enabled: true, accepting: true,
-    isDefault: true, driver: 'Example OfficeJet 9000', deviceUri: 'ipp://192.168.1.50/ipp',
-    info: 'Front office', location: 'Room 2', shared: false, stateReasons: null,
+    isDefault: true, driver: 'Example OfficeJet 9000 ' + LONG, deviceUri: 'ipp://192.168.1.50/ipp/' + LONG,
+    info: 'Front office ' + LONG, location: 'Room 2 ' + LONG, shared: false, stateReasons: null,
     media: 'iso_a4_210x297mm', currentJob: null },
-  { name: 'LaserPro', valid: true, status: 'printing', enabled: true, accepting: true,
+  { name: 'LaserPro-' + LONG, valid: true, status: 'printing', enabled: true, accepting: true,
     isDefault: false, driver: 'Example LaserPro 4000', deviceUri: 'usb://Example/LaserPro',
-    currentJob: 'LaserPro-42' },
+    currentJob: 'LaserPro-123456789-' + LONG },
   { name: 'OldPrinter', valid: true, status: 'disabled', enabled: false, accepting: false,
     isDefault: false, driver: 'Example Old 100', deviceUri: 'socket://192.168.1.9:9100',
     currentJob: null },
@@ -19,8 +20,8 @@ const printers = [
     deviceUri: 'ipp://10.0.0.9/ipp', currentJob: null },
 ];
 const jobs = [
-  { jobId: 'LaserPro-42', printer: 'LaserPro', number: 42, user: 'alice',
-    sizeBytes: 123456, submitted: 'Mon 01 Dec 2025 09:01:02 AM CET' },
+  { jobId: 'LaserPro-42', printer: 'LaserPro-' + LONG, number: 123456789, user: 'alice-' + LONG,
+    sizeBytes: 123456789012, submitted: 'Mon 01 Dec 2025 09:01:02 AM CET' },
   { jobId: 'OfficeJet-7', printer: 'OfficeJet', number: 7, user: '<b>bob</b>',
     sizeBytes: 2048, submitted: 'Mon 01 Dec 2025 09:03:00 AM CET' },
 ];
@@ -30,10 +31,10 @@ const calls = [];
 contextBridge.exposeInMainWorld('__pfGetCalls', () => calls.map(c => [...c]));
 contextBridge.exposeInMainWorld('printerForge', {
   snapshot: async () => ({
-    at: Date.now(), hostname: 'smoke-host', available: true, missingTools: [],
+    at: Date.now(), hostname: 'smoke-host-' + LONG, available: true, missingTools: [],
     note: '', printers, jobs, skippedJobLines: 0, defaultPrinter: 'OfficeJet',
-    summary: { printers: 4, idle: 2, printing: 1, disabled: 1, accepting: 3,
-      notAccepting: 1, invalidNames: 1, jobs: 2, queuedBytes: 125504 },
+    summary: { printers: 123456, idle: 2, printing: 1, disabled: 1, accepting: 3,
+      notAccepting: 1, invalidNames: 1, jobs: 123456, queuedBytes: 123456789012 },
   }),
   settingsGet: async () => settings,
   settingsSet: async s => { settings = { ...settings, ...s }; return settings; },
