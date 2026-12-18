@@ -30,5 +30,5 @@ test('renderer reports unsaved/running state; guide documents closing', () => {
   assert.match(read('guide.js'), /Closing the app/);
   assert.match(read('GUIDE.md'), /## Closing the app/);
   assert.match(read('docs/LESSONS.md'), /Back\/close law/);
-  assert.equal(JSON.parse(read('package.json')).version, '1.0.1');
+  assert.equal(JSON.parse(read('package.json')).version, '1.0.2');
 });

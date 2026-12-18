@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 — December 18, 2026
+
+- Scrollability audit fix (2026-12-18): the navigation drawer now scrolls internally (`overflow-y: auto`), so menu items below the window height are reachable at short window heights and larger font sizes. The confirmation modal now caps its height at 88vh and scrolls internally, so a tall dialog can no longer clip its buttons off-screen.
+- Guide and version references updated. Native Linux AppImage and `.deb` rebuilt, unsigned, with SHA256SUMS. Real Ubuntu desktop hardware testing is still pending.
+
 ## 1.0.1 — December 17, 2026
 
 - Back/close law: closing the window now asks Stay/Exit first (Stay is the default), with stronger wording naming anything unsaved or still running (a printer action that is still running). Cleanup runs only after Exit is confirmed, leaving no zombie or orphaned processes.

@@ -353,7 +353,7 @@ function createEngine(deps = {}) {
   }
 
   function buildReport(snap) {
-    return { app: 'PrinterForge', owner: 'A.R.J', brand: 'FORGE', version: '1.0.1',
+    return { app: 'PrinterForge', owner: 'A.R.J', brand: 'FORGE', version: '1.0.2',
       generatedAt: new Date(snap.at).toISOString(), hostname: snap.hostname,
       available: snap.available, missingTools: snap.missingTools, note: snap.note,
       defaultPrinter: snap.defaultPrinter, printers: snap.printers,

@@ -4,7 +4,7 @@ PrinterForge by A.R.J (FORGE brand) is a native Ubuntu/Linux printer manager for
 
 ## Install and start
 
-AppImage: make the file executable (chmod +x PrinterForge-1.0.1-linux-x86_64.AppImage), then run it. Debian package: sudo apt install ./PrinterForge-1.0.1-linux-amd64.deb, then launch PrinterForge from the applications menu. Verify downloads with sha256sum -c SHA256SUMS.txt before installing. Packages are unsigned; the checksums are the integrity check. PrinterForge needs the CUPS client tools (the cups-client package) and a running CUPS printing service; without them it says so plainly and shows no invented data.
+AppImage: make the file executable (chmod +x PrinterForge-1.0.2-linux-x86_64.AppImage), then run it. Debian package: sudo apt install ./PrinterForge-1.0.2-linux-amd64.deb, then launch PrinterForge from the applications menu. Verify downloads with sha256sum -c SHA256SUMS.txt before installing. Packages are unsigned; the checksums are the integrity check. PrinterForge needs the CUPS client tools (the cups-client package) and a running CUPS printing service; without them it says so plainly and shows no invented data.
 
 ## Overview
 
