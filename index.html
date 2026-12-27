@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PrinterForge</title>
 <link rel="stylesheet" href="style.css">
@@ -12,7 +12,7 @@
   <button id="hamburger" class="icon-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="drawer">☰</button>
   <button id="backBtn" class="btn ghost small" aria-label="Go back to the previous view" disabled>← Back</button>
   <img src="icon-192.png" alt="" class="logo">
-  <div class="titles"><h1>PrinterForge</h1><p id="subtitle">Ubuntu printer manager by A.R.J</p></div>
+  <div class="titles"><h1>PrinterForge</h1><p id="subtitle">Ubuntu printer manager</p></div>
   <div class="top-actions">
     <label class="sr" for="interval">Refresh interval</label>
     <select id="interval" aria-label="Refresh interval">
@@ -34,7 +34,7 @@
   <button class="nav-item" data-view="guide">Guide</button>
   <button class="nav-item" data-view="settings">Settings</button>
   <button class="nav-item" data-view="pro">Pro &amp; Sponsor</button>
-  <p class="drawer-foot">FORGE · A.R.J<br><span id="sourceNote"></span></p>
+  <div class="drawer-foot"><nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a></nav><p class="arj-copy">© A.R.J</p><p>FORGE<br><span id="sourceNote"></span></p></div>
 </nav>
 <div id="scrim" class="scrim" hidden></div>
 
@@ -48,6 +48,7 @@
         <div class="row-gap">
           <button class="btn ghost small" id="exportText">Export report (text)</button>
           <button class="btn ghost small" id="exportJson">Export report (JSON)</button>
+          <button class="btn ghost small" id="exportCsv">Export report (CSV)</button>
         </div></div>
       <div id="overviewBody"><p class="muted">Loading…</p></div>
     </div>
@@ -57,6 +58,7 @@
       <div class="panel"><h2>Job queue</h2><div id="queueSummary"><p class="muted">Loading…</p></div>
         <button class="btn ghost small" data-goto="queue">Full queue</button></div>
     </div>
+    <div class="panel"><h2>Diagnostics</h2><div id="diagnostics"><p class="muted">Loading…</p></div></div>
     <p class="muted small" id="sysLine"></p>
   </section>
 
@@ -79,6 +81,15 @@
       <div class="panel-head"><h2>Job queue</h2><span class="muted" id="queueCount"></span></div>
       <div class="row-gap wrap">
         <input id="jobSearch" type="search" placeholder="Search job, printer, or user" aria-label="Search jobs">
+        <label class="sr" for="jobPrinterFilter">Filter by printer</label>
+        <select id="jobPrinterFilter" aria-label="Filter jobs by printer"><option value="">All printers</option></select>
+        <label class="sr" for="jobSort">Sort jobs</label>
+        <select id="jobSort" aria-label="Sort jobs">
+          <option value="printer">Printer, then job</option>
+          <option value="size-desc">Largest first</option>
+          <option value="size-asc">Smallest first</option>
+          <option value="user">User</option>
+        </select>
         <button class="btn ghost small" id="refreshQueue">Refresh now</button>
       </div>
       <div class="table-wrap"><table id="jobTable">
@@ -88,6 +99,31 @@
       <p class="muted small">Cancelling a job asks for confirmation with an exact preview first.
         Pages already printed cannot be taken back. Jobs belonging to other users may be refused
         by the printing service; PrinterForge reports that plainly and never requests administrator rights.</p>
+    </div>
+    <div class="panel"><h2>Print a file</h2>
+      <p class="muted small">Choose a document (PDF, text, image, or another format your printer
+        driver accepts) up to 100 MB. You pick the file in a system dialog, see an exact preview,
+        and nothing prints until you confirm. The file path never leaves this device.</p>
+      <div class="row-gap wrap">
+        <label>Printer <select id="pfPrinter" aria-label="Printer for the file"></select></label>
+        <label>Copies <input id="pfCopies" type="number" min="1" max="99" value="1" aria-label="Copies"></label>
+        <label>Sides <select id="pfSides" aria-label="Sides">
+          <option value="">Printer default</option><option value="one-sided">Single-sided</option>
+          <option value="two-sided-long-edge">Duplex, long edge</option>
+          <option value="two-sided-short-edge">Duplex, short edge</option></select></label>
+        <label>Paper <select id="pfMedia" aria-label="Paper size">
+          <option value="">Printer default</option><option>A4</option><option>A5</option>
+          <option>Letter</option><option>Legal</option><option>Executive</option></select></label>
+        <label>Orientation <select id="pfOrientation" aria-label="Orientation">
+          <option value="">Printer default</option><option value="portrait">Portrait</option>
+          <option value="landscape">Landscape</option></select></label>
+        <label>Pages <input id="pfPages" type="text" placeholder="e.g. 1-3,5" aria-label="Page ranges"></label>
+        <button class="btn primary" id="printFileBtn">Choose file &amp; preview…</button>
+      </div>
+    </div>
+    <div class="panel"><div class="panel-head"><h2>Completed jobs</h2>
+      <button class="btn ghost small" id="historyBtn">Load history</button></div>
+      <div id="historyBody"><p class="muted">Recently completed jobs from the printing service, loaded on request.</p></div>
     </div>
   </section>
 
@@ -99,8 +135,8 @@
     <div class="panel"><h2>Settings</h2>
       <label class="check block"><input type="checkbox" id="optMotion"> Reduce motion</label>
       <label class="check block"><input type="checkbox" id="optDisabled" checked> Show disabled printers in lists</label>
-      <p class="muted small">Settings are stored only on this device. PrinterForge sends no data over
-        the network; it talks only to the local CUPS printing service through its standard client tools.</p>
+      <p class="muted small">Settings are stored only on this device. PrinterForge has no telemetry;
+        it talks to the CUPS printing service configured on this device through its standard client tools.</p>
       <button class="btn primary" id="saveSettings">Save settings</button>
       <span id="settingsMsg" role="status"></span></div>
   </section>
@@ -115,6 +151,8 @@
       <button class="btn ghost" id="githubBtn">Open A.R.J on GitHub</button></div>
   </section>
 </main>
+
+<footer class="arj-footer"><nav class="arj-links" aria-label="A.R.J links"><a href="https://github.com/ARJ-CODEX" target="_blank" rel="noopener noreferrer" aria-label="A.R.J on GitHub" title="GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></a><a href="https://arj-apps.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="A.R.J apps" title="A.R.J apps"><img src="arj-home.webp" alt=""></a><a href="https://arj-donate.pages.dev" target="_blank" rel="noopener noreferrer" aria-label="Support A.R.J" title="Support A.R.J"><img src="arj-donate.webp" alt=""></a></nav><p class="arj-copy">© A.R.J</p></footer>
 
 <div id="confirmWrap" class="modal-wrap" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">

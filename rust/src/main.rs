@@ -1,4 +1,4 @@
-// PrinterForge Rust benchmark helper by A.R.J.
+// PrinterForge Rust benchmark helper — A.R.J.
 // Parses `lpstat -o` job lines from stdin and prints counts, total bytes,
 // and a checksum as JSON. Mirrors core.parseJobs including the 4096-row
 // safety cap, so the benchmark compares identical work and output.

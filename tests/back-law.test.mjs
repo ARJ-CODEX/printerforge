@@ -1,4 +1,4 @@
-/* Back/close law (2026-12-17) regression tests by A.R.J. */
+/* Back/close law (2026-12-17) regression tests — A.R.J. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -30,5 +30,5 @@ test('renderer reports unsaved/running state; guide documents closing', () => {
   assert.match(read('guide.js'), /Closing the app/);
   assert.match(read('GUIDE.md'), /## Closing the app/);
   assert.match(read('docs/LESSONS.md'), /Back\/close law/);
-  assert.equal(JSON.parse(read('package.json')).version, '1.0.2');
+  assert.equal(JSON.parse(read('package.json')).version, '1.1.1');
 });

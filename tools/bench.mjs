@@ -1,4 +1,4 @@
-// PrinterForge Rust benchmark by A.R.J: lpstat -o job parsing in
+// PrinterForge Rust benchmark — A.R.J: lpstat -o job parsing in
 // JavaScript (core.parseJobs, the shipped path) vs a Rust helper process
 // (including spawn and stdin transfer, as a helper would really be used).
 // Identical input and identical output required, including the row cap.

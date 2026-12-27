@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PrinterForge icon by A.R.J. Clean flat 2D printer: gold paper in and
+"""PrinterForge icon — A.R.J. Clean flat 2D printer: gold paper in and
 out, glossy black body with gold rim and a vivid red power light, inside
 a glossy black frame. Transparent outside the frame, no white or
 off-white anywhere. The frame occupies about 75% of the canvas so

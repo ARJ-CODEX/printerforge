@@ -1,4 +1,4 @@
-// PrinterForge unit tests by A.R.J. Pure parsers/validators plus the
+// PrinterForge unit tests — A.R.J. Pure parsers/validators plus the
 // plan-token engine against a mock CUPS runner. No real printer, job, or
 // CUPS command is ever touched: every engine here uses injected fakes.
 import test from 'node:test';
@@ -62,7 +62,8 @@ test('test page text is plain and complete', () => {
   assert.match(t, /PrinterForge test page/);
   assert.match(t, /Printer: OfficeJet/);
   assert.match(t, /A\.R\.J/);
-  assert.ok(!/[^\x00-\x7f]/.test(t), 'ASCII only');
+  assert.match(t, /Right-to-left text check/);
+  assert.ok(/[\u0600-\u06ff]/.test(t), 'Persian/Arabic RTL sample present');
 });
 test('plan token format', () => {
   assert.equal(core.isPlanToken('a'.repeat(48)), true);

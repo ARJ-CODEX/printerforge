@@ -109,7 +109,7 @@ tbody tr.selected{background:#26200f;outline:1px solid var(--gold)}
 }
 body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after{
   animation:none!important;transition:none!important}
-/* NetworkForge additions by A.R.J */
+/* Shared FORGE additions — A.R.J */
 .drawer-head{display:flex;align-items:center;justify-content:space-between;color:var(--gold2);
   font-weight:700;font-size:18px;padding:4px 4px 12px}
 .drawer{padding-top:16px;overflow-y:auto}
@@ -141,7 +141,7 @@ input[type=number]{width:84px}
 /* Card values such as IPv4 addresses should not wrap mid-address. */
 .cards{grid-template-columns:repeat(auto-fit,minmax(184px,1fr))}
 .card .value{font-size:27px;overflow-wrap:normal;word-break:keep-all}
-/* PrinterForge additions by A.R.J */
+/* PrinterForge additions — A.R.J */
 .banner{background:linear-gradient(160deg,#2a1416,#1c1012);border:1px solid var(--red);
   border-radius:var(--radius);padding:14px 16px;margin-bottom:16px;overflow-wrap:anywhere}
 .command{background:#101014;border:1px solid var(--line);border-radius:10px;padding:12px;
@@ -169,3 +169,39 @@ input[type=number]{width:84px}
 .pill{white-space:normal;overflow-wrap:anywhere;text-align:center}
 .btn{overflow-wrap:anywhere}
 select,input,img,svg,canvas{max-width:100%}
+
+/* A.R.J link icons — A.R.J. Drawer set + attached fixed bottom bar;
+   exactly one set visible: the bar hides while the drawer is open.
+   Toast and main padding clear the bar so nothing overlaps it. */
+.arj-links{display:flex;align-items:center;justify-content:center;gap:14px}
+.arj-links a{width:46px;height:46px;flex:none;border-radius:50%;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#f6d365;background:linear-gradient(160deg,#23232f,#101016);border:1px solid rgba(232,183,58,.55);box-shadow:0 8px 20px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,240,190,.28);transition:transform .18s ease}
+.arj-links a:hover{transform:translateY(-2px) scale(1.04);border-color:#e01e2b}
+.arj-links a:active{transform:scale(.93)}
+.arj-links svg{width:25px;height:25px;fill:currentColor}
+.arj-links img{width:100%;height:100%;object-fit:cover;display:block}
+.arj-copy{text-align:center;margin:6px 0 0;color:var(--muted);font-size:13px}
+.drawer-foot .arj-links{margin:14px 0 2px}
+.drawer-foot p{text-align:center}
+.arj-footer{position:fixed;left:0;right:0;bottom:0;z-index:35;background:linear-gradient(180deg,#14141a,#0c0c0f);border-top:1px solid var(--line);padding:8px 12px 6px}
+body.drawer-open .arj-footer{display:none}
+main{padding-bottom:118px}
+.toast{bottom:104px}
+@media(prefers-reduced-motion:reduce){.arj-links a{transition:none}}
+body.reduced-motion .arj-links a{transition:none}
+/* Diagnostics, supplies, print-file and queue controls — A.R.J */
+.diag-row{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.diag-row:last-child{border-bottom:none}
+.supply-bar{height:8px;background:#26262e;border-radius:99px;overflow:hidden;min-width:90px;flex:1}
+.supply-bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),var(--gold2))}
+.supply-bar.low>i{background:linear-gradient(90deg,#a8121c,var(--red2))}
+.supply-row{display:flex;align-items:center;gap:12px;padding:6px 0;flex-wrap:wrap}
+label{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.move-cell{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.move-cell select{max-width:170px;min-height:38px;padding:6px 8px}
+/* Hostile long printer names must not widen selects/labels (overflow law). */
+.row-gap>*{min-width:0;max-width:100%}
+label{min-width:0;max-width:100%}
+select{max-width:min(320px,100%);min-width:0;text-overflow:ellipsis}
+input[type=text]{max-width:min(260px,100%)}
+#pfPrinter,#jobPrinterFilter,#pfSides,#pfMedia,#pfOrientation{width:230px;max-width:100%}
+#optMedia,#optSides{width:210px;max-width:100%}

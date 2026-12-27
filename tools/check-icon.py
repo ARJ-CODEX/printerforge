@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PrinterForge icon checks by A.R.J: transparency outside the frame, no
+"""PrinterForge icon checks — A.R.J: transparency outside the frame, no
 white/off-white pixels, frame inset near 75%, and complete framing under
 circle, squircle, and rounded masks at 96/64/48/32 px."""
 from PIL import Image

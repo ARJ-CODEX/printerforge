@@ -1,4 +1,4 @@
-/* Similar-bugs regression tests by A.R.J (GameBoostForge MiniMax patterns,
+/* Similar-bugs regression tests — A.R.J (GameBoostForge MiniMax patterns,
    2026-12-17): spawn wrapper must settle and reap grandchildren, CSP must
    not block bar widths, atomic writes must not follow planted symlinks. */
 import test from 'node:test';

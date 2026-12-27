@@ -18,20 +18,33 @@
         "cups-client"
       ]
     },
-    "directories": { "output": "dist" },
+    "directories": {
+      "output": "dist"
+    },
     "files": [
-      "main.js", "preload.js", "core.js", "engine.js",
-      "index.html", "style.css", "app.js", "guide.js",
-      "icon-192.png", "icon-512.png", "LICENSE", "GUIDE.md"
+      "main.js",
+      "preload.js",
+      "core.js",
+      "engine.js",
+      "index.html",
+      "style.css",
+      "app.js",
+      "guide.js",
+      "icon-192.png",
+      "icon-512.png",
+      "LICENSE",
+      "GUIDE.md",
+      "arj-home.webp",
+      "arj-donate.webp"
     ],
     "linux": {
       "artifactName": "PrinterForge-${version}-linux-${arch}.${ext}",
       "category": "System",
-      "description": "PrinterForge by A.R.J: CUPS printers with status, default and accepting state, job queue, cancel job, set default, enable and disable, confirmed test page, printer details with sanitized device address and driver, and local report export. https://github.com/ARJ-CODEX",
+      "description": "PrinterForge — A.R.J: CUPS printers with status, default and accepting state, job queue and history, print a file with copies/duplex/paper/pages, cancel/move jobs, set default and default options, enable/disable, accept/reject, confirmed test page with right-to-left check, diagnostics, supply levels, and local report export. https://github.com/ARJ-CODEX",
       "desktop": {
         "entry": {
           "Categories": "System;Printing;Utility;",
-          "Comment": "Ubuntu CUPS printer manager by A.R.J",
+          "Comment": "Ubuntu CUPS printer manager — A.R.J",
           "Keywords": "printer;cups;print;queue;jobs;ubuntu;",
           "Name": "PrinterForge",
           "StartupWMClass": "PrinterForge"
@@ -40,15 +53,25 @@
       "icon": "icon-512.png",
       "maintainer": "A.R.J <ARJ-CODEX@users.noreply.github.com>",
       "syncDesktopName": true,
-      "synopsis": "Ubuntu CUPS printer manager by A.R.J.",
+      "synopsis": "Ubuntu CUPS printer manager — A.R.J.",
       "target": [
-        { "arch": ["x64"], "target": "AppImage" },
-        { "arch": ["x64"], "target": "deb" }
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "AppImage"
+        },
+        {
+          "arch": [
+            "x64"
+          ],
+          "target": "deb"
+        }
       ]
     },
     "productName": "PrinterForge"
   },
-  "description": "PrinterForge by A.R.J: Ubuntu CUPS printer manager with printer status, job queue, confirmed cancel/default/enable/disable/test-page actions, printer details, and report export.",
+  "description": "PrinterForge — A.R.J: Ubuntu CUPS printer manager with status, queue, print-a-file with options, move/cancel-all/accept/reject, default options, completed-job history, diagnostics, supplies, and report export.",
   "devDependencies": {
     "electron": "^35.0.0",
     "electron-builder": "^26.0.0"
@@ -64,6 +87,6 @@
     "start": "electron .",
     "test": "node --test tests/*.test.mjs"
   },
-  "version": "1.0.2",
+  "version": "1.1.1",
   "desktopName": "PrinterForge"
 }

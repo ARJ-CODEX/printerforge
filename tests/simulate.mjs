@@ -1,4 +1,4 @@
-// PrinterForge mock simulation by A.R.J.
+// PrinterForge mock simulation — A.R.J.
 // A full mock CUPS state machine (printers, queue, default, enable state)
 // driven through the real engine plan-token flow. No real printer is ever
 // printed to and no real job is ever cancelled: every command goes to the

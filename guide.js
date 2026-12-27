@@ -1,25 +1,25 @@
 'use strict';
-/* PrinterForge in-app guide by A.R.J. Mirrors GUIDE.md. */
+/* PrinterForge in-app guide — A.R.J. Mirrors GUIDE.md. */
 window.PRINTERFORGE_GUIDE = [
   [
     "Install and start",
-    "AppImage: make the file executable (chmod +x PrinterForge-1.0.2-linux-x86_64.AppImage), then run it. Debian package: sudo apt install ./PrinterForge-1.0.2-linux-amd64.deb, then launch PrinterForge from the applications menu. Verify downloads with sha256sum -c SHA256SUMS.txt before installing. Packages are unsigned; the checksums are the integrity check. PrinterForge needs the CUPS client tools (the cups-client package) and a running CUPS printing service; without them it says so plainly and shows no invented data."
+    "AppImage: make the file executable (chmod +x PrinterForge-1.1.1-linux-x86_64.AppImage), then run it. Debian package: sudo apt install ./PrinterForge-1.1.1-linux-amd64.deb, then launch PrinterForge from the applications menu. Verify downloads with sha256sum -c SHA256SUMS before installing. Packages are unsigned; the checksums are the integrity check. PrinterForge needs the CUPS client tools (the cups-client package) and a running CUPS printing service; without them it says so plainly and shows no invented data."
   ],
   [
     "Overview",
-    "Counts of printers (idle, printing, disabled, accepting requests), queued jobs and their total size, your default printer, and summaries of printers and the queue. Use the refresh interval selector (2–60 seconds), Pause/Resume, and Refresh in the top bar. Export a full report as text or JSON; reports are generated locally and device addresses are shown without any embedded credentials."
+    "Counts of printers (idle, printing, disabled, accepting requests), queued jobs and their total size, your default printer, and summaries of printers and the queue. Use the refresh interval selector (2–60 seconds), Pause/Resume, and Refresh in the top bar. State that could not be read is shown as unknown, never as zero. The Diagnostics panel lists evidence-based problems in plain language. Export a full report as text, JSON, or CSV; reports are generated locally, include recent completed jobs and diagnostics, and device addresses are shown without any embedded credentials."
   ],
   [
     "Printers",
-    "Every CUPS destination with its status (idle, printing, disabled, or unknown), whether it is enabled, whether it is accepting requests, your default marker, driver/model, and sanitized device address. Search by name, model, status, or device. Select a printer for its detail panel with location, sharing state, state reasons, and the action buttons. A printer whose name contains characters outside the safe set is shown but cannot be acted on."
+    "Every CUPS destination with its status (idle, printing, disabled, or unknown), whether it is enabled, whether it is accepting requests, your default marker, driver/model, and sanitized device address. Search by name, model, status, or device. Select a printer for its detail panel with location, sharing state, state reasons, media, sides, supply levels when the driver reports them (never a fake 0%), and the action buttons, including accept/reject new jobs, cancel all jobs on that printer, and saving your default paper size and sides. A printer whose name contains characters outside the safe set is shown but cannot be acted on."
   ],
   [
     "Job queue",
-    "Active jobs from the printing service: job id, printer, user, size, and submission time. Search by job, printer, or user. Cancel asks for confirmation with an exact preview first. Jobs belonging to other users may be refused by the printing service; PrinterForge reports that and never requests administrator rights."
+    "Active jobs from the printing service: job id, printer, user, size, and submission time. Search by job, printer, or user, filter by printer, and sort by printer, size, or user. Cancel and Move (to another printer) ask for confirmation with an exact preview first. The Completed jobs panel loads recent job history on request. Jobs belonging to other users may be refused by the printing service; PrinterForge reports that and never requests administrator rights."
   ],
   [
     "Actions and confirmation",
-    "Cancel job, set default, enable, disable, and test page all work the same way: PrinterForge first builds an exact preview showing the precise command, then waits. Nothing runs until you press Confirm, each confirmation works only once and expires after two minutes, and the target is checked again against fresh printer state immediately before running. Choosing Cancel — do nothing, pressing Escape, or letting the preview expire changes nothing."
+    "Cancel job, move job, cancel all jobs on a printer, set default, save default options, enable, disable, accept/reject new jobs, print a file, and test page all work the same way: PrinterForge first builds an exact preview showing the precise command, then waits. Nothing runs until you press Confirm, each confirmation works only once and expires after two minutes, and the target is checked again against fresh printer state immediately before running. Choosing Cancel — do nothing, pressing Escape, or letting the preview expire changes nothing."
   ],
   [
     "Default printer",
@@ -30,8 +30,12 @@ window.PRINTERFORGE_GUIDE = [
     "Disable stops a printer processing jobs; queued jobs wait, and a job printing right now may be interrupted. Enable resumes processing, so jobs already waiting may print immediately — the preview warns about this. The printing service may refuse these changes for your account; if so, PrinterForge shows the refusal and an administrator may need to allow it."
   ],
   [
+    "Print a file",
+    "In the Job Queue view, choose the printer, copies (1-99), sides (single or duplex), paper size, orientation, and optional page ranges such as 1-3,5, then choose the file in the system dialog (up to 100 MB). The file path stays in the main process and never leaves this device. The exact preview names the file and options, and the file is pinned by size, modification time, and inode: if it changes before you confirm, nothing prints."
+  ],
+  [
     "Test page",
-    "Print test page sends one plain-text page generated by PrinterForge to the chosen printer, using real paper and ink or toner, and only after explicit confirmation. It is refused while the printer is disabled or not accepting requests, because the page would only wait in the queue. The generated file is temporary and is deleted after sending."
+    "Print test page sends one page generated by PrinterForge to the chosen printer, using real paper and ink or toner, and only after explicit confirmation. The page includes Persian and Arabic right-to-left check lines so garbled right-to-left rendering is visible at a glance. It is refused while the printer is disabled or not accepting requests, because the page would only wait in the queue. The generated file is temporary and is deleted after sending."
   ],
   [
     "Settings and accessibility",
@@ -39,11 +43,11 @@ window.PRINTERFORGE_GUIDE = [
   ],
   [
     "Data safety",
-    "PrinterForge runs only fixed CUPS client commands (lpstat, lpoptions, lp, cancel, cupsenable, cupsdisable) with validated argument arrays and no shell. Printer and job identifiers are validated strictly, so shell characters and option-like names are rejected before anything runs. Device addresses are displayed without credentials. It sends no data over the network and talks only to your local printing service. On close, refresh timers stop and every child process is terminated; no zombie or orphaned processes remain."
+    "PrinterForge runs only fixed CUPS client commands (lpstat, lpoptions, lp, cancel, cupsenable, cupsdisable, cupsaccept, cupsreject, lpmove) with validated argument arrays and no shell. Printer and job identifiers are validated strictly, so shell characters and option-like names are rejected before anything runs. Device addresses are displayed without credentials. It has no telemetry and talks to the CUPS printing service configured on this device. On close, refresh timers stop and every child process is terminated; no zombie or orphaned processes remain."
   ],
   [
     "Pro and sponsorship",
-    "Planned architecture only in this release: no checkout, no wallet address, and no paid feature is required. Official details will be published by A.R.J when available."
+    "Planned architecture only in this release: no checkout, no wallet address, and no paid feature is required. Official details will appear from A.R.J when available."
   ],
   [
     "Troubleshooting",

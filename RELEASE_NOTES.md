@@ -1,3 +1,39 @@
+# PrinterForge 1.1.1 — Release Notes
+
+Release date: December 27, 2026
+Owner and author: A.R.J
+
+Safety and honesty fixes from a deep adversarial self-audit, with every action still behind an exact preview, a single-use two-minute plan token, a fresh-state re-check, and read-back verification:
+
+- Cancel all jobs now requires the queue to match the preview exactly: a job arriving after the preview is never cancelled unseen, and the action is refused when the queue is too large to list completely.
+- Embedded credentials in malformed device addresses can no longer leak into the display or reports.
+- Completed-job history shows the most recent jobs first; text, JSON, and CSV reports disclose partial data, truncation, and history failures, and are generated fresh after the save dialog.
+- Print submissions verify the returned request id belongs to the chosen printer; previews expiring during re-check do not execute.
+- A.R.J apps/support link icons fixed; closing the window warns about in-progress previews, exports, and unsaved print options; unknown state is never shown as zero; refresh preserves focus and open dropdowns.
+
+Assets: `PrinterForge-1.1.1-linux-x86_64.AppImage`, `PrinterForge-1.1.1-linux-amd64.deb`, and `SHA256SUMS`. Builds are **unsigned**; verify the checksums before running. Existing settings and user data are preserved.
+
+---
+
+# PrinterForge 1.1.0 — Release Notes
+
+Release date: December 27, 2026
+Owner and author: A.R.J
+
+Free feature upgrade, with every action still behind an exact preview, a single-use two-minute plan token, a fresh-state re-check, and read-back verification:
+
+- Print a file (up to 100 MB) chosen in a system dialog — the path stays in the main process — with copies 1–99, single/duplex sides, paper size, orientation, and page ranges. The file is pinned by size, modification time, and inode, so a file changed after the preview is refused instead of printed.
+- Move a job to another printer, cancel all jobs on a printer, accept or reject new jobs, and save your per-printer default paper size and sides.
+- Completed-job history on request, queue filter by printer and sorting, supply (marker) levels when the driver reports them, and a plain-language Diagnostics panel.
+- CSV report export alongside text and JSON; reports include recent completed jobs and diagnostics.
+- Test page now includes Persian and Arabic right-to-left check lines.
+- Unknown CUPS state is shown as unknown, never as zero; cancelled previews destroy their token; truncated CUPS listings are disclosed; detail queries are concurrency-bounded; secret-like environment variables are stripped before CUPS helpers run.
+- A.R.J link icons in the menu and in a fixed bottom bar above © A.R.J (exactly one set visible).
+
+Assets: `PrinterForge-1.1.0-linux-x86_64.AppImage`, `PrinterForge-1.1.0-linux-amd64.deb`, and `SHA256SUMS`. Builds are **unsigned**; verify the checksums before running. Existing settings and user data are preserved.
+
+---
+
 # PrinterForge 1.0.2 — Release Notes
 
 Release date: December 18, 2026

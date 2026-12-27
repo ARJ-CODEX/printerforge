@@ -1,5 +1,5 @@
 'use strict';
-/* PrinterForge UI smoke by A.R.J: renders every view at desktop/tablet/
+/* PrinterForge UI smoke — A.R.J: renders every view at desktop/tablet/
    phone sizes with hostile seeded data, checks horizontal overflow
    (including at large font size), navigation with Back/Close, the
    plan-token confirmation modal (confirm and cancel paths), search,
@@ -305,6 +305,38 @@ app.whenReady().then(async () => {
   check('reduced-motion class applied and saved',
     await js(`document.body.classList.contains('reduced-motion') &&
       document.querySelector('#settingsMsg').textContent.includes('saved')`));
+  // A.R.J links: exactly one visible set; footer hides while drawer open.
+  await js(`document.querySelector('[data-view="overview"]').click()`);
+  await sleep(200);
+  check('footer A.R.J links visible, drawer set hidden',
+    await js(`(() => { const f = document.querySelector('.arj-footer');
+      const vis = el => !!el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0;
+      return vis(f) && f.querySelectorAll('.arj-links a').length === 3 &&
+        f.innerText.includes('© A.R.J') && document.querySelector('#drawer').hidden; })()`));
+  await js(`document.querySelector('#hamburger').click()`);
+  await sleep(250);
+  check('drawer open hides footer (one visible link set)',
+    await js(`!document.querySelector('#drawer').hidden &&
+      getComputedStyle(document.querySelector('.arj-footer')).display === 'none' &&
+      document.querySelectorAll('#drawer .arj-links a').length === 3`));
+  await js(`document.querySelector('#drawerClose').click()`);
+  await sleep(200);
+  check('diagnostics panel renders evidence-based issues',
+    await js(`document.querySelector('#diagnostics').innerText.length > 10`));
+  // Print-a-file preview + history in queue view.
+  await js(`document.querySelector('[data-view="queue"]').click()`);
+  await sleep(400);
+  check('completed-job history loads', await js(
+    `document.querySelector('#historyBody').innerText.includes('OfficeJet-3')`));
+  await js(`document.querySelector('#printFileBtn').click()`);
+  await sleep(300);
+  check('print-file modal shows exact preview',
+    await js(`!document.querySelector('#confirmWrap').hidden &&
+      document.querySelector('#confirmCommand').innerText.includes('lp -d OfficeJet')`));
+  await js(`document.querySelector('#confirmCancel').click()`);
+  await sleep(200);
+  check('print-file cancel destroys plan token',
+    await js(`window.__pfGetCalls().some(c => c[0] === 'cancel-plan')`));
   check('pro view is placeholder only',
     await js(`document.querySelector('[data-view="pro"]').click();
       document.body.innerText.includes('no checkout')`));
